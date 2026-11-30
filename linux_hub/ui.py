@@ -136,6 +136,7 @@ class LinuxHub(App):
         margin: 1 0;
     }
     #host_info {
+        display: none;
         height: auto;
         min-height: 3;
         color: #d1d1d8;
@@ -186,9 +187,6 @@ class LinuxHub(App):
         background: #51515f;
         border: tall #ffffff;
         text-style: bold;
-    }
-    Button:active {
-        background: #666675;
     }
     Button.-primary {
         background: #41414d;
@@ -343,6 +341,9 @@ class LinuxHub(App):
             "Exit": "Cerrar Linux Hub",
         }
         primary.placeholder = primary_prompts[section]
+        self.set_visible("#fields", section not in ("About", "Exit"))
+        self.set_visible("#host_info", section == "About")
+        self.set_visible("#primary", section != "About")
         self.set_visible("#secret", section in ("Users", "Uninstall / Update"))
         self.set_visible("#packages", section == "Apps")
 
