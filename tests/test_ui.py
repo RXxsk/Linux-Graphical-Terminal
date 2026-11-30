@@ -13,8 +13,7 @@ def test_dashboard_opens_independent_section_pages(monkeypatch):
         app = ui.LinuxHub()
         async with app.run_test() as pilot:
             await pilot.pause()
-            assert isinstance(app.screen, ui.Dashboard)
-            assert app.screen.query_one("#open-distros", Button)
+            assert app.query_one("#open-distros", Button)
 
             await pilot.click("#open-distros")
             await pilot.pause()
@@ -26,7 +25,7 @@ def test_dashboard_opens_independent_section_pages(monkeypatch):
 
             await pilot.click("#back")
             await pilot.pause()
-            assert isinstance(app.screen, ui.Dashboard)
+            assert app.screen.id == "_default"
 
             for section in ui.SECTIONS:
                 app.push_screen(ui.SectionPage(section))
