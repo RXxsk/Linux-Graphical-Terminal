@@ -32,7 +32,9 @@ curl -sL tinyurl.com/linuxgrapi-sh | bash
 run-linux
 ```
 
-En Termux, instala primero Python. El instalador configura automáticamente `~/.local/bin` en el PATH del shell y, cuando es posible, crea accesos directos en `$PREFIX/bin` para que `run-linux` funcione sin reiniciar la terminal. Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
+En Termux, el instalador detecta el entorno e instala Linux Hub directamente bajo `$PREFIX`. Los comandos quedan en `$PREFIX/bin`, con permisos de ejecución aplicados; no modifica `.bashrc` ni requiere configurar el PATH manualmente. Al terminar, basta con ejecutar `run-linux`.
+
+Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
 
 Enlaces RAW de destino para el acortador:
 - Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.sh
@@ -95,4 +97,4 @@ La sección Update informa el procedimiento de actualización del clon Git; no d
 
 ## Estado
 
-Versión 0.1.4. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
+Versión 0.1.5. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.

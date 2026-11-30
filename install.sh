@@ -16,38 +16,62 @@ if sys.version_info < (3, 10):
 PY
 
 echo "Descargando e instalando Linux Hub..."
-"$PYTHON_BIN" -m pip install --user --upgrade "$REPO_ARCHIVE"
 
-# pip --user places console scripts in ~/.local/bin on Termux.
-USER_BIN="$("$PYTHON_BIN" -m site --user-base)/bin"
-mkdir -p "$USER_BIN"
+# Termux: install into its native prefix. This puts console commands directly
+# in $PREFIX/bin, which is already on Termux PATH; no shell profile edits needed.
+if [ -n "${PREFIX:-}" ] && [ -d "$PREFIX/bin" ] && [ -x "$PREFIX/bin/pkg" ]; then
+  "$PYTHON_BIN" -m pip install --upgrade --prefix "$PREFIX" "$REPO_ARCHIVE"
 
-# Persist the user scripts directory for the next interactive shell.
-case "${SHELL##*/}" in
-  zsh) RC_FILE="$HOME/.zshrc" ;;
-  *)   RC_FILE="$HOME/.bashrc" ;;
-esac
-touch "$RC_FILE"
-if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$RC_FILE"; then
-  {
-    echo
-    echo "# Linux Hub: Python user-installed commands"
-    echo 'export PATH="$HOME/.local/bin:$PATH"'
-  } >> "$RC_FILE"
-fi
-
-# Termux already includes $PREFIX/bin in PATH. Link the launchers there so
-# they work immediately, without requiring the current shell to be restarted.
-if [ -n "${PREFIX:-}" ] && [ -d "$PREFIX/bin" ] && [ -w "$PREFIX/bin" ]; then
+  SCRIPTS_DIR="$("$PYTHON_BIN" -c 'import sysconfig; print(sysconfig.get_path("scripts"))')"
   for command_name in run-linux linux-hub; do
-    if [ -x "$USER_BIN/$command_name" ]; then
-      ln -sf "$USER_BIN/$command_name" "$PREFIX/bin/$command_name"
+    command_path="$SCRIPTS_DIR/$command_name"
+    if [ ! -f "$command_path" ]; then
+      echo "Error: No se generó el comando $command_name en $SCRIPTS_DIR"
+      exit 1
+    fi
+    chmod 755 "$command_path"
+  done
+
+  if [ "$SCRIPTS_DIR" != "$PREFIX/bin" ]; then
+    echo "Error: Termux esperaba los comandos en $PREFIX/bin, pero pip los instaló en $SCRIPTS_DIR"
+    exit 1
+  fi
+
+  if [ ! -x "$PREFIX/bin/run-linux" ]; then
+    echo "Error: run-linux no quedó instalado correctamente."
+    exit 1
+  fi
+
+  echo
+  echo "Instalación terminada."
+  echo "Ejecuta: run-linux"
+else
+  # Standard Linux: install for the current user without requiring root.
+  "$PYTHON_BIN" -m pip install --user --upgrade "$REPO_ARCHIVE"
+
+  USER_BIN="$("$PYTHON_BIN" -m site --user-base)/bin"
+  mkdir -p "$USER_BIN"
+  for command_name in run-linux linux-hub; do
+    if [ -f "$USER_BIN/$command_name" ]; then
+      chmod 755 "$USER_BIN/$command_name"
     fi
   done
-fi
 
-echo
-echo "Instalación terminada."
-echo "Comando: run-linux"
-echo "PATH configurado en: $RC_FILE"
-echo "Si el comando aún no aparece en esta terminal, ejecuta: source $RC_FILE"
+  case "${SHELL##*/}" in
+    zsh) RC_FILE="$HOME/.zshrc" ;;
+    *)   RC_FILE="$HOME/.bashrc" ;;
+  esac
+  touch "$RC_FILE"
+  if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$RC_FILE"; then
+    {
+      echo
+      echo "# Linux Hub: Python user-installed commands"
+      echo 'export PATH="$HOME/.local/bin:$PATH"'
+    } >> "$RC_FILE"
+  fi
+
+  echo
+  echo "Instalación terminada."
+  echo "Comando: run-linux"
+  echo "Abre una nueva terminal si ~/.local/bin aún no está en PATH."
+fi
