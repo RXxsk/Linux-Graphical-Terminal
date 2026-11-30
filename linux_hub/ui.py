@@ -163,11 +163,13 @@ class SectionPage(Screen):
         with Vertical(classes="panel"):
             yield from self.panel("Herramientas del sistema")
             yield Static("Selecciona la herramienta que deseas instalar o verificar.")
-            yield from self.actions([
-                ("proot-distro", "tool-proot", "primary"),
-                ("systemd-container", "tool-systemd", ""),
-                ("Verificar requisitos", "tool-check", ""),
-            ])
+            if self.backend.kind == "termux":
+                yield Button("Instalar proot-distro", id="tool-proot", variant="primary")
+            elif self.backend.kind == "linux":
+                yield Button("Instalar systemd-container", id="tool-systemd", variant="primary")
+            elif self.backend.kind == "wsl":
+                yield Button("Verificar WSL", id="tool-wsl", variant="primary")
+            yield Button("Verificar requisitos", id="tool-check")
 
     def login_page(self):
         with Vertical(classes="panel"):
@@ -363,6 +365,10 @@ class SectionPage(Screen):
         except Exception as exc:
             self.status(str(exc), True)
 
+    @on(Button.Pressed, "#tool-wsl")
+    def tool_wsl(self) -> None:
+        self.install_tool("wsl")
+
     @on(Button.Pressed, "#tool-check")
     def tool_check(self) -> None:
         missing = host_tool_status(self.backend)
@@ -398,6 +404,8 @@ class SectionPage(Screen):
             if not self.ensure_backend():
                 return
             distro = self.input_value("distro") or self.distro
+            if not distro:
+                raise ValueError("Selecciona una distribución en Distros.")
             result = create_user(self.backend, distro, self.input_value("username"), self.input_value("password"), True)
             self.query_one("#password", Input).value = ""
             self.status(result)
@@ -410,6 +418,8 @@ class SectionPage(Screen):
             if not self.ensure_backend():
                 return
             distro = self.input_value("distro") or self.distro
+            if not distro:
+                raise ValueError("Selecciona una distribución en Distros.")
             packages = [x.strip().lower() for x in self.input_value("packages").split(",") if x.strip()]
             result = install_packages(self.backend, distro, packages)
             self.status(result or "Aplicaciones instaladas correctamente.")
@@ -478,7 +488,7 @@ class LinuxHub(App):
     BINDINGS = [("q", "quit", "Salir"), ("escape", "back", "Menú")]
 
     def on_mount(self) -> None:
-        self.push_screen(Dashboard())
+        self.switch_screen(Dashboard())
 
     def action_back(self) -> None:
         if len(self.screen_stack) > 1:
