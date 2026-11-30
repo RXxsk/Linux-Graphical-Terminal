@@ -156,7 +156,7 @@ class LinuxHub(App):
             self.exit()
 
     @on(Button.Pressed, "#refresh")
-    def refresh(self):
+    def refresh_button(self):
         self.query_one("#host_info", Static).update(self.system_info())
         self.refresh_distros()
 
