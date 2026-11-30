@@ -1,2 +1,2 @@
 """Linux Hub: universal Linux distribution manager."""
-__version__ = "0.1.2"
+__version__ = "0.1.3"
