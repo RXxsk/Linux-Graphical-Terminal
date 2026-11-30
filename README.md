@@ -21,32 +21,42 @@ Gestor y arrancador TUI de distribuciones Linux para Termux, Linux y Windows/WSL
 - Windows: WSL instalado y `wsl.exe` accesible.
 - Linux nativo: systemd, `machinectl` y una máquina ya registrada en `/var/lib/machines`. El programa no crea root filesystems de forma implícita.
 
-## Instalación
+## Instalación rápida
+
+Los comandos descargan el instalador directamente desde la rama `main` del repositorio.
 
 ### Linux / Termux
 
-Desde la raíz del repositorio:
-
 ```bash
-bash install.sh
+curl -sL tinyurl.com/linuxgrapi-sh | bash
+run-linux
 ```
 
-Asegura que `$HOME/.local/bin` esté en tu `PATH`. En Termux, instala primero las herramientas base requeridas por tu entorno (Python y proot-distro).
+En Termux, instala primero Python y `proot-distro` según las necesidades de tu entorno.
+
+Enlaces RAW de destino para el acortador:
+- Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.sh
 
 ### Windows PowerShell
 
 ```powershell
-.\install.ps1
+irm tinyurl.com/linuxgrapi-win | iex
+run-win
 ```
 
-Asegura que el directorio Scripts de la instalación de Python esté en `PATH`.
+Enlaces RAW de destino para el acortador:
+- Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.ps1
 
-### Ejecución desde el código
+El instalador añade el directorio Scripts de Python al PATH del usuario cuando sea necesario. Si ya había una terminal abierta, el script actualiza también el PATH de esa sesión.
+
+## Instalación desde el código
 
 ```bash
-python -m pip install -e .
-linux-hub
+python -m pip install .
+run-linux
 ```
+
+En Windows también se puede iniciar con `run-win`.
 
 ## Uso
 
@@ -59,6 +69,8 @@ linux-hub
 - En **Lenguaje**, usa `es`, `en` o `pt`.
 
 ## Seguridad y alcance
+
+Ejecuta los comandos de instalación solo después de revisar el contenido de los scripts RAW. Los instaladores descargan el archivo ZIP de la rama principal e instalan el paquete mediante pip; no solicitan privilegios de administrador ni ejecutan operaciones de sistema durante la instalación.
 
 Linux Hub no solicita contraseñas del anfitrión ni eleva privilegios silenciosamente. Algunas operaciones requieren que el usuario ejecute el lanzador con permisos apropiados o que el backend ya esté configurado. La instalación de distribuciones y las sesiones gráficas dependen de las capacidades y nombres de alias disponibles en cada versión de proot-distro/WSL. En Windows, la GUI Linux depende de WSLg o de un servidor gráfico externo.
 
@@ -82,4 +94,4 @@ La sección Update informa el procedimiento de actualización del clon Git; no d
 
 ## Estado
 
-Versión inicial 0.1.0. Los backends y la UI son funcionales para las operaciones indicadas, pero el soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
+Versión 0.1.1. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
