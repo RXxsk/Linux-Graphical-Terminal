@@ -66,33 +66,6 @@ Button.-error { background: #673b46; border: round #bd7d8b; }
 #dashboard_info { height: auto; color: #aebdd2; padding-top: 1; }
 """
 
-class Dashboard(Screen):
-    CSS = PAGE_CSS
-
-    def compose(self) -> ComposeResult:
-        yield Header()
-        with VerticalScroll(id="dashboard"):
-            yield Static("LINUX HUB", id="brand")
-            yield Static("Centro de control · Selecciona una sección para abrir su página", id="tagline")
-            with Grid(id="cards"):
-                for section in SECTIONS:
-                    yield Button(section, id="open-" + section.lower().replace(" ", "-").replace("/", ""), classes="section-button")
-            yield Button("Salir de Linux Hub", id="open-exit", variant="error")
-            yield Static("Cada sección tiene su propia pantalla y controles.", id="dashboard_info")
-        yield Footer()
-
-    @on(Button.Pressed, ".section-button")
-    def open_section(self, event: Button.Pressed) -> None:
-        button_id = event.button.id or ""
-        section = next((s for s in SECTIONS if button_id == "open-" + s.lower().replace(" ", "-").replace("/", "")), None)
-        if section:
-            self.app.push_screen(SectionPage(section))
-
-    @on(Button.Pressed, "#open-exit")
-    def exit_app(self) -> None:
-        self.app.exit()
-
-
 class SectionPage(Screen):
     CSS = PAGE_CSS
 
@@ -489,9 +462,30 @@ class LinuxHub(App):
     TITLE = "LINUX HUB"
     SUB_TITLE = "Centro de control"
     CSS = PAGE_CSS
-    SCREENS = {"dashboard": Dashboard}
-    DEFAULT_SCREEN = "dashboard"
     BINDINGS = [("q", "quit", "Salir"), ("escape", "back", "Menú")]
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+        with VerticalScroll(id="dashboard"):
+            yield Static("LINUX HUB", id="brand")
+            yield Static("Centro de control · Selecciona una sección para abrir su página", id="tagline")
+            with Grid(id="cards"):
+                for section in SECTIONS:
+                    yield Button(section, id="open-" + section.lower().replace(" ", "-").replace("/", ""), classes="section-button")
+            yield Button("Salir de Linux Hub", id="open-exit", variant="error")
+            yield Static("Cada sección tiene su propia pantalla y controles.", id="dashboard_info")
+        yield Footer()
+
+    @on(Button.Pressed, ".section-button")
+    def open_section(self, event: Button.Pressed) -> None:
+        button_id = event.button.id or ""
+        section = next((s for s in SECTIONS if button_id == "open-" + s.lower().replace(" ", "-").replace("/", "")), None)
+        if section:
+            self.push_screen(SectionPage(section))
+
+    @on(Button.Pressed, "#open-exit")
+    def exit_app(self) -> None:
+        self.exit()
 
     def action_back(self) -> None:
         if len(self.screen_stack) > 1:
