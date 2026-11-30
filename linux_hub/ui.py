@@ -162,7 +162,6 @@ class LinuxHub(App):
     #actions {
         height: auto;
         min-height: 3;
-        grid-size: 3;
         grid-columns: 1fr 1fr 1fr;
         grid-gutter: 0 1;
         margin-bottom: 1;
