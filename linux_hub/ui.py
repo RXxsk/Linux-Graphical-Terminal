@@ -489,10 +489,9 @@ class LinuxHub(App):
     TITLE = "LINUX HUB"
     SUB_TITLE = "Centro de control"
     CSS = PAGE_CSS
+    SCREENS = {"dashboard": Dashboard}
+    DEFAULT_SCREEN = "dashboard"
     BINDINGS = [("q", "quit", "Salir"), ("escape", "back", "Menú")]
-
-    def on_mount(self) -> None:
-        self.switch_screen(Dashboard())
 
     def action_back(self) -> None:
         if len(self.screen_stack) > 1:
