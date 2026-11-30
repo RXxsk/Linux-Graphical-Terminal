@@ -93,9 +93,8 @@ class DistroBackend:
         destination=Path(destination); destination.parent.mkdir(parents=True,exist_ok=True)
         if self.kind=="termux": run(["proot-distro","backup",distro.lower(),"--output",str(destination)],timeout=7200)
         elif self.kind=="wsl":
-            with destination.open("wb") as out:
-                p=subprocess.run(["wsl.exe","--export",distro,"-"],stdout=out,stderr=subprocess.PIPE)
-            if p.returncode: destination.unlink(missing_ok=True); raise RuntimeError(p.stderr.decode(errors="replace"))
+            p=run(["wsl.exe","--export",distro,str(destination)],check=False,timeout=7200)
+            if p.returncode: destination.unlink(missing_ok=True); raise RuntimeError(p.stderr or p.stdout)
         elif self.kind=="linux":
             source=Path("/var/lib/machines")/distro
             if not source.is_dir(): raise FileNotFoundError(source)
