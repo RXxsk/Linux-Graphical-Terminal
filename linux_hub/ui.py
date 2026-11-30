@@ -1,39 +1,220 @@
 from __future__ import annotations
-import os, shutil, subprocess
+
+import os
+import shutil
 from pathlib import Path
+
 try:
     import psutil
 except ImportError:  # psutil no está disponible en Android/Termux
     psutil = None
+
 from textual import on
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Footer, Header, Input, Label, ListItem, ListView, RichLog, Static
-from . import __version__
-from .core import APP_DIR, DISTROS, DistroBackend, create_user, detect_host, install_packages, load_config, save_config, distro_exec, host_tool_status, install_host_tool
 
-SECTIONS = ["Distros", "Herramientas", "Login", "Users", "Apps", "Complementos", "Lenguaje", "About", "Uninstall / Update", "Exit"]
+from . import __version__
+from .core import (
+    APP_DIR, DISTROS, DistroBackend, create_user, detect_host, distro_exec,
+    host_tool_status, install_host_tool, install_packages, load_config, save_config,
+)
+
+SECTIONS = [
+    "Distros", "Herramientas", "Login", "Users", "Apps",
+    "Complementos", "Lenguaje", "About", "Uninstall / Update", "Exit",
+]
+
+SECTION_HELP = {
+    "Distros": "Administra tus distribuciones: instala, actualiza la lista, crea copias, clona o elimina.",
+    "Herramientas": "Instala o verifica las herramientas necesarias en el sistema anfitrión.",
+    "Login": "Abre una sesión de terminal o intenta iniciar el escritorio gráfico de la distribución.",
+    "Users": "Crea un usuario dentro de la distribución seleccionada y asígnale permisos administrativos.",
+    "Apps": "Instala aplicaciones del catálogo permitido dentro de la distribución seleccionada.",
+    "Complementos": "Ejecuta tareas de mantenimiento seguras sobre la distribución seleccionada.",
+    "Lenguaje": "Guarda el idioma preferido de Linux Hub: español, inglés o portugués.",
+    "About": "Información de la aplicación, versión, sistema anfitrión y backend detectado.",
+    "Uninstall / Update": "Consulta cómo actualizar Linux Hub o elimina únicamente su configuración local.",
+    "Exit": "Cierra Linux Hub sin finalizar procesos externos.",
+}
+
 
 class LinuxHub(App):
     TITLE = "LINUX HUB"
+    SUB_TITLE = "CLASSIC DARK EDITION"
     CSS = """
-    Screen { background: #080d18; color: #d8e5f5; }
-    #banner { height: 5; border: round #00d9ff; color: #00e5ff; padding: 1 2; text-style: bold; }
-    #layout { height: 1fr; }
-    #menu { width: 25%; min-width: 19; border: round #23506c; margin: 1; padding: 1; }
-    #workspace { width: 1fr; border: round #23506c; margin: 1; padding: 1 2; }
-    #fields { height: auto; }
-    #fields Input { margin: 0 1 1 0; }
-    #actions { height: auto; }
-    Button { margin: 0 1 1 0; background: #102b43; border: round #00a9c7; }
-    Button:hover { background: #07566a; }
-    ListView { background: transparent; }
-    ListItem { padding: 1; }
-    ListItem.--highlight { background: #12445a; color: white; }
-    #log { height: 1fr; border: round #173c53; margin-top: 1; }
-    .muted { color: #82a2bd; }
+    Screen {
+        background: #101014;
+        color: #e5e5e5;
+    }
+    Header {
+        background: #202027;
+        color: #f4f4f4;
+        text-style: bold;
+    }
+    Footer {
+        background: #202027;
+        color: #c8c8d0;
+    }
+    #banner {
+        height: 3;
+        background: #292932;
+        color: #f1f1f1;
+        border: tall #777783;
+        padding: 0 1;
+        content-align: center middle;
+        text-style: bold;
+    }
+    #layout {
+        height: 1fr;
+        min-height: 12;
+    }
+    #menu {
+        width: 23%;
+        min-width: 16;
+        border: round #777783;
+        background: #19191f;
+        margin: 1 0 1 1;
+        padding: 1;
+    }
+    #menu_heading {
+        height: 2;
+        color: #ffffff;
+        text-style: bold;
+        border-bottom: solid #555560;
+        margin-bottom: 1;
+    }
+    #sections {
+        height: 1fr;
+        background: #19191f;
+        border: none;
+        scrollbar-color: #777783 #24242b;
+        scrollbar-color-hover: #a0a0aa #24242b;
+    }
+    ListItem {
+        height: 3;
+        padding: 1;
+        color: #dedee5;
+        background: #202027;
+        border: tall #35353e;
+        margin-bottom: 1;
+    }
+    ListItem:hover {
+        background: #34343e;
+        color: #ffffff;
+    }
+    ListItem.--highlight {
+        background: #3b3b49;
+        color: #ffffff;
+        border: tall #b0b0bc;
+        text-style: bold;
+    }
+    #menu_hint {
+        height: 3;
+        color: #a7a7b2;
+        border-top: solid #555560;
+        padding-top: 1;
+    }
+    #workspace {
+        width: 1fr;
+        border: round #777783;
+        background: #15151b;
+        margin: 1;
+        padding: 1 2;
+    }
+    #section_title {
+        height: 2;
+        color: #ffffff;
+        text-style: bold;
+        border-bottom: solid #555560;
+        padding-bottom: 1;
+    }
+    #section_help {
+        height: auto;
+        min-height: 2;
+        color: #b8b8c3;
+        margin: 1 0;
+    }
+    #host_info {
+        height: auto;
+        min-height: 3;
+        color: #d1d1d8;
+        background: #202027;
+        border: tall #555560;
+        padding: 1;
+        margin-bottom: 1;
+    }
+    #fields {
+        height: auto;
+        margin-bottom: 1;
+    }
+    #fields Input {
+        width: 1fr;
+        margin-right: 1;
+        background: #202027;
+        color: #ffffff;
+        border: tall #666672;
+    }
+    Input:focus {
+        border: tall #e0e0e8;
+        background: #292932;
+    }
+    #actions {
+        height: auto;
+        min-height: 3;
+        margin-bottom: 1;
+    }
+    Button {
+        min-width: 10;
+        height: 3;
+        margin: 0 1 1 0;
+        padding: 0 1;
+        color: #f2f2f2;
+        background: #30303a;
+        border: tall #858591;
+    }
+    Button:hover {
+        color: #ffffff;
+        background: #484854;
+        border: tall #d0d0da;
+    }
+    Button:focus {
+        color: #ffffff;
+        background: #51515f;
+        border: tall #ffffff;
+        text-style: bold;
+    }
+    Button:active {
+        background: #666675;
+    }
+    Button.-primary {
+        background: #41414d;
+        border: tall #c0c0cc;
+        text-style: bold;
+    }
+    Button.-error {
+        background: #482b30;
+        border: tall #b87982;
+    }
+    #log {
+        height: 1fr;
+        min-height: 5;
+        border: round #666672;
+        background: #0e0e12;
+        color: #d8d8df;
+        padding: 0 1;
+    }
+    .muted {
+        color: #a7a7b2;
+    }
     """
-    BINDINGS = [("q", "quit", "Salir"), ("escape", "focus_menu", "Menú"), ("tab", "focus_next", "Cambiar panel")]
+
+    BINDINGS = [
+        ("q", "quit", "Salir"),
+        ("escape", "focus_menu", "Menú"),
+        ("tab", "focus_next", "Cambiar foco"),
+        ("r", "refresh_view", "Actualizar"),
+    ]
 
     def __init__(self):
         super().__init__()
@@ -45,22 +226,26 @@ class LinuxHub(App):
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
-        yield Static(" L I N U X   H U B     //     UNIVERSAL DISTRO CONTROL", id="banner")
+        yield Static("L I N U X   H U B     |     CLASSIC DARK", id="banner")
         with Horizontal(id="layout"):
             with Vertical(id="menu"):
-                yield Label("◆  MENÚ PRINCIPAL")
-                yield ListView(*(ListItem(Label("  "+name)) for name in SECTIONS), id="sections")
-                yield Static("↑ ↓ navegar · Enter abrir\nTab cambiar panel · q salir", classes="muted")
+                yield Label("▣  MENÚ PRINCIPAL", id="menu_heading")
+                yield ListView(
+                    *(ListItem(Label("  " + name)) for name in SECTIONS),
+                    id="sections",
+                )
+                yield Static("↑ ↓ / toque: elegir\nEnter: abrir · Tab: foco", id="menu_hint")
             with Vertical(id="workspace"):
-                yield Label("Estado del sistema", id="section_title")
+                yield Label("DISTROS", id="section_title")
+                yield Static(SECTION_HELP["Distros"], id="section_help")
                 yield Static(self.system_info(), id="host_info")
                 with Horizontal(id="fields"):
-                    yield Input(placeholder="Distro / usuario / destino / acción", id="primary")
+                    yield Input(placeholder="Nombre de distribución o acción", id="primary")
                     yield Input(placeholder="Contraseña / confirmación", password=True, id="secret")
                     yield Input(placeholder="Paquetes separados por coma", id="packages")
                 with Horizontal(id="actions"):
                     yield Button("Actualizar", id="refresh")
-                    yield Button("Instalar", id="install")
+                    yield Button("Instalar", id="install", variant="primary")
                     yield Button("Eliminar", id="remove", variant="error")
                     yield Button("Backup", id="backup")
                     yield Button("Clonar", id="clone")
@@ -70,17 +255,21 @@ class LinuxHub(App):
                 yield RichLog(id="log", wrap=True, highlight=True, markup=True)
         yield Footer()
 
-    def on_mount(self):
-        self.write_log("Inicializado. Backend detectado: "+self.backend.kind)
+    def on_mount(self) -> None:
+        self.write_log(f"Linux Hub {__version__} iniciado.")
+        self.write_log(f"Sistema detectado: {self.backend.kind}.")
+        self.configure_section("Distros")
         self.refresh_distros()
 
-    def system_info(self):
+    def system_info(self) -> str:
         if psutil is not None:
-            mem_percent = psutil.virtual_memory().percent
-            cpu_percent = psutil.cpu_percent()
-            metrics = f"CPU: {cpu_percent}% | RAM: {mem_percent}%"
+            try:
+                mem_percent = psutil.virtual_memory().percent
+                cpu_percent = psutil.cpu_percent()
+                metrics = f"CPU: {cpu_percent}% | RAM: {mem_percent}%"
+            except Exception:
+                metrics = "CPU/RAM: no disponibles"
         else:
-            # Termux/Android: obtener RAM desde /proc sin dependencias nativas.
             mem_percent = "N/D"
             try:
                 values = {}
@@ -95,137 +284,213 @@ class LinuxHub(App):
             except (OSError, ValueError):
                 pass
             try:
-                load = os.getloadavg()[0]
-                cpu_percent = f"carga {load:.2f}"
+                cpu_percent = f"carga {os.getloadavg()[0]:.2f}"
             except (AttributeError, OSError):
                 cpu_percent = "N/D"
             metrics = f"CPU: {cpu_percent} | RAM: {mem_percent}%"
-        return (f"Host: {self.host.system} / {self.host.machine} | Usuario: {self.host.user} | "
-                f"Elevado: {'sí' if self.host.elevated else 'no'}\n"
-                f"Backend: {self.backend.kind} | {metrics}\n"
-                f"DISPLAY: {os.getenv('DISPLAY','no detectado')} | Versión: {__version__}")
-    def write_log(self, text):
-        self.query_one("#log", RichLog).write(str(text))
 
-    def primary(self):
+        return (
+            f"HOST  {self.host.system} / {self.host.machine}   |   USUARIO  {self.host.user}   |   "
+            f"ROOT  {'Sí' if self.host.elevated else 'No'}\n"
+            f"BACKEND  {self.backend.kind}   |   {metrics}\n"
+            f"DISPLAY  {os.getenv('DISPLAY', 'no detectado')}   |   VERSIÓN  {__version__}"
+        )
+
+    def write_log(self, message: object) -> None:
+        self.query_one("#log", RichLog).write(str(message))
+
+    def primary(self) -> str:
         return self.query_one("#primary", Input).value.strip()
 
-    def distro_name(self):
+    def distro_name(self) -> str:
         return self.primary() or self.distro
 
-    def backend_ready(self):
+    def backend_ready(self) -> bool:
         missing = host_tool_status(self.backend)
         if missing:
-            self.write_log("Faltan herramientas: " + ", ".join(missing) + ". Abre Herramientas antes de gestionar distribuciones.")
+            self.write_log("Faltan herramientas: " + ", ".join(missing) + ". Abre Herramientas.")
             return False
         return True
 
-    def refresh_distros(self):
+    def set_visible(self, selector: str, visible: bool) -> None:
+        self.query_one(selector).styles.display = "block" if visible else "none"
+
+    def configure_section(self, section: str) -> None:
+        self.section = section
+        self.query_one("#section_title", Label).update("▣  " + section.upper())
+        self.query_one("#section_help", Static).update(SECTION_HELP[section])
+
+        primary = self.query_one("#primary", Input)
+        secret = self.query_one("#secret", Input)
+        packages = self.query_one("#packages", Input)
+        primary.value = ""
+        secret.value = ""
+        packages.value = ""
+
+        primary_prompts = {
+            "Distros": "Nombre de distro (Debian, Ubuntu...)",
+            "Herramientas": "Herramienta (proot-distro / systemd-container / wsl)",
+            "Login": "Distro seleccionada (vacío = actual)",
+            "Users": "Nombre del nuevo usuario",
+            "Apps": "Distro seleccionada (vacío = actual)",
+            "Complementos": "REPAIR-DPKG o CLEAN",
+            "Lenguaje": "Idioma: es, en o pt",
+            "About": "Información del sistema",
+            "Uninstall / Update": "Escribe UPDATE o REMOVE-CONFIG",
+            "Exit": "Cerrar Linux Hub",
+        }
+        primary.placeholder = primary_prompts[section]
+        self.set_visible("#secret", section in ("Users", "Uninstall / Update"))
+        self.set_visible("#packages", section == "Apps")
+
+        visibility = {
+            "#refresh": section in ("Distros", "About"),
+            "#install": section == "Distros",
+            "#remove": section == "Distros",
+            "#backup": section == "Distros",
+            "#clone": section == "Distros",
+            "#cli": section == "Login",
+            "#gui": section == "Login",
+            "#execute": section in ("Herramientas", "Users", "Apps", "Complementos", "Lenguaje", "Uninstall / Update"),
+        }
+        for selector, visible in visibility.items():
+            self.set_visible(selector, visible)
+
+        if section == "Login":
+            primary.value = self.distro
+        elif section in ("Users", "Apps", "Complementos"):
+            primary.value = self.distro
+
+        if section == "About":
+            self.query_one("#host_info", Static).update(self.system_info())
+        self.write_log(f"Sección abierta: {section}.")
+
+    def refresh_distros(self) -> None:
         try:
             missing = host_tool_status(self.backend)
             if missing:
                 self.write_log("Backend bloqueado. Faltan: " + ", ".join(missing) + ". Entra en Herramientas.")
                 return
-            found=self.backend.available()
-            self.write_log("Instaladas: "+(", ".join(found) if found else "ninguna detectada"))
+            found = self.backend.available()
+            self.write_log("Distribuciones instaladas: " + (", ".join(found) if found else "ninguna detectada"))
             if found and not self.distro:
-                self.distro=found[0]
-                self.query_one("#primary", Input).value=self.distro
+                self.distro = found[0]
+                self.config["selected_distro"] = self.distro
+                save_config(self.config)
+            if self.section == "Distros" and self.distro:
+                self.query_one("#primary", Input).value = self.distro
         except Exception as exc:
             self.write_log(f"[red]No se pudo consultar el backend: {exc}[/red]")
 
     @on(ListView.Selected)
-    def section_selected(self, event):
-        index=self.query_one("#sections", ListView).index or 0
-        self.section=SECTIONS[index]
-        self.query_one("#section_title", Label).update("◆  "+self.section)
-        help_text={
-          "Distros":"Instala distribuciones disponibles, consulta las instaladas, crea backups, clona o elimina.",
-          "Herramientas":"Termux: escribe proot-distro. Linux: systemd-container (requiere root). Windows: wsl para verificar WSL. Pulsa Ejecutar.",
-          "Login":"Indica la distro y usa CLI o GUI. En Termux se inicia PulseAudio/Termux:X11 si están instalados.",
-          "Users":"Primer campo: nombre de usuario. Segundo campo: contraseña. Ejecutar crea usuario con grupo admin.",
-          "Apps":"Paquetes permitidos: firefox, chromium, neovim, git, golang, python3, nodejs, vlc, gimp, synaptic.",
-          "Complementos":"Acciones disponibles: REPAIR-DPKG, CLEAN. Se ejecutan dentro de la distro elegida.",
-          "Lenguaje":"Escribe es, en o pt y pulsa Ejecutar para guardar el idioma en ~/.linux-launcher/config.json.",
-          "About":f"Linux Hub {__version__} · Python + Textual · multiplataforma. Arquitectura: {self.host.machine}.",
-          "Uninstall / Update":"UPDATE muestra instrucciones de actualización. REMOVE-CONFIG borra preferencias tras confirmación.",
-          "Exit":"Pulsa q para cerrar de forma segura."
-        }
-        self.write_log(help_text[self.section])
-        if self.section=="Exit":
+    def section_selected(self, event: ListView.Selected) -> None:
+        index = event.list_view.index
+        if index is None or not 0 <= index < len(SECTIONS):
+            return
+        section = SECTIONS[index]
+        self.configure_section(section)
+        if section == "Exit":
             self.exit()
 
     @on(Button.Pressed, "#refresh")
-    def refresh_button(self):
+    def refresh_button(self) -> None:
         self.query_one("#host_info", Static).update(self.system_info())
         self.refresh_distros()
 
     @on(Button.Pressed, "#install")
-    def install(self):
+    def install(self) -> None:
         try:
-            if not self.backend_ready(): return
-            name=self.distro_name()
-            if name not in DISTROS: raise ValueError("Selecciona: "+", ".join(DISTROS))
-            self.write_log(f"Instalando {name}; el proceso puede tardar…")
-            output=self.backend.install(name)
-            self.distro=name
-            self.config["selected_distro"]=name
+            if not self.backend_ready():
+                return
+            name = self.distro_name()
+            match = next((item for item in DISTROS if item.lower() == name.lower()), None)
+            if not match:
+                raise ValueError("Selecciona: " + ", ".join(DISTROS))
+            self.write_log(f"Instalando {match}; puede tardar varios minutos…")
+            output = self.backend.install(match)
+            self.distro = match
+            self.config["selected_distro"] = match
             save_config(self.config)
             self.write_log(output or "Instalación terminada.")
             self.refresh_distros()
-        except Exception as exc: self.write_log(f"[red]Instalación fallida: {exc}[/red]")
+        except Exception as exc:
+            self.write_log(f"[red]Instalación fallida: {exc}[/red]")
 
     @on(Button.Pressed, "#remove")
-    def remove(self):
-        name=self.distro_name()
-        self.config["pending_remove"]=name
+    def remove(self) -> None:
+        name = self.distro_name()
+        if not name:
+            self.write_log("[red]Selecciona primero una distribución.[/red]")
+            return
+        self.config["pending_remove"] = name
         save_config(self.config)
-        self.write_log(f"PELIGRO: escribe REMOVE:{name} en el primer campo y pulsa Ejecutar para confirmar.")
+        self.write_log(f"PELIGRO: escribe REMOVE:{name} en el campo principal y pulsa Ejecutar para confirmar.")
 
     @on(Button.Pressed, "#backup")
-    def backup(self):
+    def backup(self) -> None:
         try:
-            if not self.backend_ready(): return
-            name=self.distro_name()
-            path=Path.home()/"LinuxHubBackups"/(name+".tar.gz")
-            self.write_log("Creando backup… "+str(self.backend.backup(name,path)))
-        except Exception as exc: self.write_log(f"[red]Backup fallido: {exc}[/red]")
+            if not self.backend_ready():
+                return
+            name = self.distro_name()
+            if not name:
+                raise ValueError("Selecciona primero una distribución.")
+            path = Path.home() / "LinuxHubBackups" / (name + ".tar.gz")
+            self.write_log("Creando copia de seguridad…")
+            self.write_log("Backup guardado en: " + str(self.backend.backup(name, path)))
+        except Exception as exc:
+            self.write_log(f"[red]Backup fallido: {exc}[/red]")
 
     @on(Button.Pressed, "#clone")
-    def clone(self):
+    def clone(self) -> None:
         try:
-            if not self.backend_ready(): return
-            target=self.primary()
-            source=self.distro or target
-            self.write_log(self.backend.clone(source,target))
+            if not self.backend_ready():
+                return
+            target = self.primary()
+            source = self.distro
+            if not source:
+                raise ValueError("No hay una distribución de origen seleccionada.")
+            self.write_log(self.backend.clone(source, target))
             self.refresh_distros()
-        except Exception as exc: self.write_log(f"[red]Clonado fallido: {exc}[/red]")
+        except Exception as exc:
+            self.write_log(f"[red]Clonado fallido: {exc}[/red]")
 
-    def login(self, gui):
-        if not self.backend_ready(): return
-        name=self.distro_name()
-        self.config["selected_distro"]=name
+    def login(self, gui: bool) -> None:
+        if not self.backend_ready():
+            return
+        name = self.distro_name()
+        if not name:
+            raise ValueError("Selecciona primero una distribución.")
+        self.config["selected_distro"] = name
         save_config(self.config)
         self.write_log("Transfiriendo control a la sesión…")
         self.exit()
-        self.backend.login(name,gui=gui,desktop=self.config.get("desktop","xfce"),virgl=self.config.get("virgl",False))
+        self.backend.login(
+            name,
+            gui=gui,
+            desktop=self.config.get("desktop", "xfce"),
+            virgl=self.config.get("virgl", False),
+        )
 
     @on(Button.Pressed, "#cli")
-    def cli(self): 
-        try: self.login(False)
-        except Exception as exc: self.write_log(f"[red]Login fallido: {exc}[/red]")
+    def cli(self) -> None:
+        try:
+            self.login(False)
+        except Exception as exc:
+            self.write_log(f"[red]Login fallido: {exc}[/red]")
 
     @on(Button.Pressed, "#gui")
-    def gui(self):
-        try: self.login(True)
-        except Exception as exc: self.write_log(f"[red]GUI fallida: {exc}[/red]")
+    def gui(self) -> None:
+        try:
+            self.login(True)
+        except Exception as exc:
+            self.write_log(f"[red]GUI fallida: {exc}[/red]")
 
     @on(Button.Pressed, "#execute")
-    def execute(self):
-        value=self.primary()
+    def execute(self) -> None:
+        value = self.primary()
         try:
-            if self.section=="Herramientas":
-                tool = value.strip().lower()
+            if self.section == "Herramientas":
+                tool = value.lower()
                 result = install_host_tool(self.backend, tool)
                 self.write_log(result or (tool + " instalado/verificado."))
                 missing = host_tool_status(self.backend)
@@ -234,46 +499,72 @@ class LinuxHub(App):
                     self.refresh_distros()
                 else:
                     self.write_log("Todavía faltan: " + ", ".join(missing))
-            elif self.section=="Users":
-                password=self.query_one("#secret",Input).value
-                self.write_log(create_user(self.backend,self.distro or value,value,password,True))
-                self.query_one("#secret",Input).value=""
-            elif self.section=="Apps":
-                if not self.backend_ready(): return
-                packages=[x.strip().lower() for x in self.query_one("#packages",Input).value.split(",") if x.strip()]
-                self.write_log(install_packages(self.backend,self.distro or value,packages))
-            elif self.section=="Lenguaje":
-                if value not in ("es","en","pt"): raise ValueError("Idiomas: es, en, pt")
-                self.config["language"]=value
+            elif self.section == "Users":
+                password = self.query_one("#secret", Input).value
+                if not self.distro and not value:
+                    raise ValueError("Selecciona una distribución.")
+                self.write_log(create_user(self.backend, self.distro or value, value, password, True))
+                self.query_one("#secret", Input).value = ""
+            elif self.section == "Apps":
+                if not self.backend_ready():
+                    return
+                packages = [
+                    item.strip().lower()
+                    for item in self.query_one("#packages", Input).value.split(",")
+                    if item.strip()
+                ]
+                self.write_log(install_packages(self.backend, self.distro or value, packages))
+            elif self.section == "Lenguaje":
+                if value not in ("es", "en", "pt"):
+                    raise ValueError("Idiomas disponibles: es, en, pt.")
+                self.config["language"] = value
                 save_config(self.config)
                 self.write_log("Idioma guardado. Se aplicará al reiniciar.")
-            elif self.section=="Distros" and value.startswith("REMOVE:"):
-                if not self.backend_ready(): return
-                name=value[7:]
-                if self.config.get("pending_remove")!=name: raise ValueError("Pulsa Eliminar antes de confirmar.")
+            elif self.section == "Distros" and value.startswith("REMOVE:"):
+                if not self.backend_ready():
+                    return
+                name = value[7:]
+                if self.config.get("pending_remove") != name:
+                    raise ValueError("Pulsa Eliminar antes de confirmar.")
                 self.backend.remove(name)
-                self.config.pop("pending_remove",None)
+                self.config.pop("pending_remove", None)
                 save_config(self.config)
-                self.write_log(name+" eliminado.")
+                self.distro = ""
+                self.write_log(name + " eliminado.")
                 self.refresh_distros()
-            elif self.section=="Complementos":
-                if not self.backend_ready(): return
-                name=self.distro or value
-                if value.upper()=="REPAIR-DPKG":
-                    self.write_log(distro_exec(self.backend,name,["dpkg","--configure","-a"]))
-                elif value.upper()=="CLEAN":
-                    self.write_log(distro_exec(self.backend,name,["sh","-lc","apt-get clean || dnf clean all || true"]))
-                else: self.write_log("Acciones: REPAIR-DPKG o CLEAN.")
-            elif self.section=="Uninstall / Update":
-                if value.upper()=="UPDATE":
-                    self.write_log("Actualización: ejecuta git pull en el clon del proyecto y luego pip install --user -e .")
-                elif value.upper()=="REMOVE-CONFIG":
-                    if self.query_one("#secret",Input).value!="CONFIRMAR": raise ValueError("Escribe CONFIRMAR en el campo contraseña.")
+            elif self.section == "Complementos":
+                if not self.backend_ready():
+                    return
+                name = self.distro or value
+                if not name:
+                    raise ValueError("Selecciona primero una distribución.")
+                if value.upper() == "REPAIR-DPKG":
+                    self.write_log(distro_exec(self.backend, name, ["dpkg", "--configure", "-a"]))
+                elif value.upper() == "CLEAN":
+                    self.write_log(distro_exec(self.backend, name, ["sh", "-lc", "apt-get clean || dnf clean all || true"]))
+                else:
+                    self.write_log("Acciones disponibles: REPAIR-DPKG o CLEAN.")
+            elif self.section == "Uninstall / Update":
+                if value.upper() == "UPDATE":
+                    self.write_log("Para actualizar: vuelve a ejecutar el instalador oficial desde main.")
+                elif value.upper() == "REMOVE-CONFIG":
+                    if self.query_one("#secret", Input).value != "CONFIRMAR":
+                        raise ValueError("Escribe CONFIRMAR en el campo de confirmación.")
                     shutil.rmtree(APP_DIR)
-                    self.write_log("Configuración eliminada.")
-                else: self.write_log("Escribe UPDATE o REMOVE-CONFIG.")
-            else: self.write_log("No hay una acción ejecutable para esta sección.")
-        except Exception as exc: self.write_log(f"[red]Error: {exc}[/red]")
+                    self.write_log("Configuración local eliminada.")
+                else:
+                    self.write_log("Escribe UPDATE o REMOVE-CONFIG.")
+            else:
+                self.write_log("Esta sección no tiene una acción ejecutable.")
+        except Exception as exc:
+            self.write_log(f"[red]Error: {exc}[/red]")
 
-    def action_focus_menu(self):
-        self.query_one("#sections",ListView).focus()
+    def action_focus_menu(self) -> None:
+        self.query_one("#sections", ListView).focus()
+
+    def action_refresh_view(self) -> None:
+        self.query_one("#host_info", Static).update(self.system_info())
+        if self.section == "Distros":
+            self.refresh_distros()
+        else:
+            self.write_log("Vista actualizada.")
