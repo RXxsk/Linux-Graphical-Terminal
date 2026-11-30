@@ -509,10 +509,12 @@ class LinuxHub(App):
                 else:
                     self.write_log("Todavía faltan: " + ", ".join(missing))
             elif self.section == "Users":
+                if not self.backend_ready():
+                    return
                 password = self.query_one("#secret", Input).value
-                if not self.distro and not value:
-                    raise ValueError("Selecciona una distribución.")
-                self.write_log(create_user(self.backend, self.distro or value, value, password, True))
+                if not self.distro:
+                    raise ValueError("Selecciona primero una distribución en Distros.")
+                self.write_log(create_user(self.backend, self.distro, value, password, True))
                 self.query_one("#secret", Input).value = ""
             elif self.section == "Apps":
                 if not self.backend_ready():
@@ -522,7 +524,7 @@ class LinuxHub(App):
                     for item in self.query_one("#packages", Input).value.split(",")
                     if item.strip()
                 ]
-                self.write_log(install_packages(self.backend, self.distro or value, packages))
+                self.write_log(install_packages(self.backend, value or self.distro, packages))
             elif self.section == "Lenguaje":
                 if value not in ("es", "en", "pt"):
                     raise ValueError("Idiomas disponibles: es, en, pt.")
