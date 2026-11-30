@@ -71,7 +71,7 @@ class LinuxHub(App):
         yield Footer()
 
     def on_mount(self):
-        self.log("Inicializado. Backend detectado: "+self.backend.kind)
+        self.write_log("Inicializado. Backend detectado: "+self.backend.kind)
         self.refresh_distros()
 
     def system_info(self):
@@ -104,7 +104,7 @@ class LinuxHub(App):
                 f"Elevado: {'sí' if self.host.elevated else 'no'}\n"
                 f"Backend: {self.backend.kind} | {metrics}\n"
                 f"DISPLAY: {os.getenv('DISPLAY','no detectado')} | Versión: {__version__}")
-    def log(self, text):
+    def write_log(self, text):
         self.query_one("#log", RichLog).write(str(text))
 
     def primary(self):
@@ -116,7 +116,7 @@ class LinuxHub(App):
     def backend_ready(self):
         missing = host_tool_status(self.backend)
         if missing:
-            self.log("Faltan herramientas: " + ", ".join(missing) + ". Abre Herramientas antes de gestionar distribuciones.")
+            self.write_log("Faltan herramientas: " + ", ".join(missing) + ". Abre Herramientas antes de gestionar distribuciones.")
             return False
         return True
 
@@ -124,15 +124,15 @@ class LinuxHub(App):
         try:
             missing = host_tool_status(self.backend)
             if missing:
-                self.log("Backend bloqueado. Faltan: " + ", ".join(missing) + ". Entra en Herramientas.")
+                self.write_log("Backend bloqueado. Faltan: " + ", ".join(missing) + ". Entra en Herramientas.")
                 return
             found=self.backend.available()
-            self.log("Instaladas: "+(", ".join(found) if found else "ninguna detectada"))
+            self.write_log("Instaladas: "+(", ".join(found) if found else "ninguna detectada"))
             if found and not self.distro:
                 self.distro=found[0]
                 self.query_one("#primary", Input).value=self.distro
         except Exception as exc:
-            self.log(f"[red]No se pudo consultar el backend: {exc}[/red]")
+            self.write_log(f"[red]No se pudo consultar el backend: {exc}[/red]")
 
     @on(ListView.Selected)
     def section_selected(self, event):
@@ -151,7 +151,7 @@ class LinuxHub(App):
           "Uninstall / Update":"UPDATE muestra instrucciones de actualización. REMOVE-CONFIG borra preferencias tras confirmación.",
           "Exit":"Pulsa q para cerrar de forma segura."
         }
-        self.log(help_text[self.section])
+        self.write_log(help_text[self.section])
         if self.section=="Exit":
             self.exit()
 
@@ -166,21 +166,21 @@ class LinuxHub(App):
             if not self.backend_ready(): return
             name=self.distro_name()
             if name not in DISTROS: raise ValueError("Selecciona: "+", ".join(DISTROS))
-            self.log(f"Instalando {name}; el proceso puede tardar…")
+            self.write_log(f"Instalando {name}; el proceso puede tardar…")
             output=self.backend.install(name)
             self.distro=name
             self.config["selected_distro"]=name
             save_config(self.config)
-            self.log(output or "Instalación terminada.")
+            self.write_log(output or "Instalación terminada.")
             self.refresh_distros()
-        except Exception as exc: self.log(f"[red]Instalación fallida: {exc}[/red]")
+        except Exception as exc: self.write_log(f"[red]Instalación fallida: {exc}[/red]")
 
     @on(Button.Pressed, "#remove")
     def remove(self):
         name=self.distro_name()
         self.config["pending_remove"]=name
         save_config(self.config)
-        self.log(f"PELIGRO: escribe REMOVE:{name} en el primer campo y pulsa Ejecutar para confirmar.")
+        self.write_log(f"PELIGRO: escribe REMOVE:{name} en el primer campo y pulsa Ejecutar para confirmar.")
 
     @on(Button.Pressed, "#backup")
     def backup(self):
@@ -188,8 +188,8 @@ class LinuxHub(App):
             if not self.backend_ready(): return
             name=self.distro_name()
             path=Path.home()/"LinuxHubBackups"/(name+".tar.gz")
-            self.log("Creando backup… "+str(self.backend.backup(name,path)))
-        except Exception as exc: self.log(f"[red]Backup fallido: {exc}[/red]")
+            self.write_log("Creando backup… "+str(self.backend.backup(name,path)))
+        except Exception as exc: self.write_log(f"[red]Backup fallido: {exc}[/red]")
 
     @on(Button.Pressed, "#clone")
     def clone(self):
@@ -197,28 +197,28 @@ class LinuxHub(App):
             if not self.backend_ready(): return
             target=self.primary()
             source=self.distro or target
-            self.log(self.backend.clone(source,target))
+            self.write_log(self.backend.clone(source,target))
             self.refresh_distros()
-        except Exception as exc: self.log(f"[red]Clonado fallido: {exc}[/red]")
+        except Exception as exc: self.write_log(f"[red]Clonado fallido: {exc}[/red]")
 
     def login(self, gui):
         if not self.backend_ready(): return
         name=self.distro_name()
         self.config["selected_distro"]=name
         save_config(self.config)
-        self.log("Transfiriendo control a la sesión…")
+        self.write_log("Transfiriendo control a la sesión…")
         self.exit()
         self.backend.login(name,gui=gui,desktop=self.config.get("desktop","xfce"),virgl=self.config.get("virgl",False))
 
     @on(Button.Pressed, "#cli")
     def cli(self): 
-        try: self.login(False)
-        except Exception as exc: self.log(f"[red]Login fallido: {exc}[/red]")
+        try: self.write_login(False)
+        except Exception as exc: self.write_log(f"[red]Login fallido: {exc}[/red]")
 
     @on(Button.Pressed, "#gui")
     def gui(self):
-        try: self.login(True)
-        except Exception as exc: self.log(f"[red]GUI fallida: {exc}[/red]")
+        try: self.write_login(True)
+        except Exception as exc: self.write_log(f"[red]GUI fallida: {exc}[/red]")
 
     @on(Button.Pressed, "#execute")
     def execute(self):
@@ -227,26 +227,26 @@ class LinuxHub(App):
             if self.section=="Herramientas":
                 tool = value.strip().lower()
                 result = install_host_tool(self.backend, tool)
-                self.log(result or (tool + " instalado/verificado."))
+                self.write_log(result or (tool + " instalado/verificado."))
                 missing = host_tool_status(self.backend)
                 if not missing:
-                    self.log("Requisitos completos. Ya puedes entrar en Distros.")
+                    self.write_log("Requisitos completos. Ya puedes entrar en Distros.")
                     self.refresh_distros()
                 else:
-                    self.log("Todavía faltan: " + ", ".join(missing))
+                    self.write_log("Todavía faltan: " + ", ".join(missing))
             elif self.section=="Users":
                 password=self.query_one("#secret",Input).value
-                self.log(create_user(self.backend,self.distro or value,value,password,True))
+                self.write_log(create_user(self.backend,self.distro or value,value,password,True))
                 self.query_one("#secret",Input).value=""
             elif self.section=="Apps":
                 if not self.backend_ready(): return
                 packages=[x.strip().lower() for x in self.query_one("#packages",Input).value.split(",") if x.strip()]
-                self.log(install_packages(self.backend,self.distro or value,packages))
+                self.write_log(install_packages(self.backend,self.distro or value,packages))
             elif self.section=="Lenguaje":
                 if value not in ("es","en","pt"): raise ValueError("Idiomas: es, en, pt")
                 self.config["language"]=value
                 save_config(self.config)
-                self.log("Idioma guardado. Se aplicará al reiniciar.")
+                self.write_log("Idioma guardado. Se aplicará al reiniciar.")
             elif self.section=="Distros" and value.startswith("REMOVE:"):
                 if not self.backend_ready(): return
                 name=value[7:]
@@ -254,26 +254,26 @@ class LinuxHub(App):
                 self.backend.remove(name)
                 self.config.pop("pending_remove",None)
                 save_config(self.config)
-                self.log(name+" eliminado.")
+                self.write_log(name+" eliminado.")
                 self.refresh_distros()
             elif self.section=="Complementos":
                 if not self.backend_ready(): return
                 name=self.distro or value
                 if value.upper()=="REPAIR-DPKG":
-                    self.log(distro_exec(self.backend,name,["dpkg","--configure","-a"]))
+                    self.write_log(distro_exec(self.backend,name,["dpkg","--configure","-a"]))
                 elif value.upper()=="CLEAN":
-                    self.log(distro_exec(self.backend,name,["sh","-lc","apt-get clean || dnf clean all || true"]))
-                else: self.log("Acciones: REPAIR-DPKG o CLEAN.")
+                    self.write_log(distro_exec(self.backend,name,["sh","-lc","apt-get clean || dnf clean all || true"]))
+                else: self.write_log("Acciones: REPAIR-DPKG o CLEAN.")
             elif self.section=="Uninstall / Update":
                 if value.upper()=="UPDATE":
-                    self.log("Actualización: ejecuta git pull en el clon del proyecto y luego pip install --user -e .")
+                    self.write_log("Actualización: ejecuta git pull en el clon del proyecto y luego pip install --user -e .")
                 elif value.upper()=="REMOVE-CONFIG":
                     if self.query_one("#secret",Input).value!="CONFIRMAR": raise ValueError("Escribe CONFIRMAR en el campo contraseña.")
                     shutil.rmtree(APP_DIR)
-                    self.log("Configuración eliminada.")
-                else: self.log("Escribe UPDATE o REMOVE-CONFIG.")
-            else: self.log("No hay una acción ejecutable para esta sección.")
-        except Exception as exc: self.log(f"[red]Error: {exc}[/red]")
+                    self.write_log("Configuración eliminada.")
+                else: self.write_log("Escribe UPDATE o REMOVE-CONFIG.")
+            else: self.write_log("No hay una acción ejecutable para esta sección.")
+        except Exception as exc: self.write_log(f"[red]Error: {exc}[/red]")
 
     def action_focus_menu(self):
         self.query_one("#sections",ListView).focus()
