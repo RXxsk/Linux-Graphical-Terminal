@@ -28,7 +28,7 @@ Los comandos descargan el instalador directamente desde la rama `main` del repos
 ### Linux / Termux
 
 ```bash
-curl -sL tinyurl.com/linuxgrapi-sh | bash
+curl -sL tinyurl.com/linuxgrap-sh | bash
 run-linux
 ```
 
@@ -42,7 +42,7 @@ Enlaces RAW de destino para el acortador:
 ### Windows PowerShell
 
 ```powershell
-irm tinyurl.com/linuxgrapi-win | iex
+irm tinyurl.com/linuxgrap-win | iex
 run-win
 ```
 
