@@ -11,7 +11,7 @@ except ImportError:  # psutil no está disponible en Android/Termux
 
 from textual import on
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, Vertical
+from textual.containers import Grid, Horizontal, Vertical
 from textual.widgets import Button, Footer, Header, Input, Label, ListItem, ListView, RichLog, Static
 
 from . import __version__
@@ -162,12 +162,16 @@ class LinuxHub(App):
     #actions {
         height: auto;
         min-height: 3;
+        grid-size: 3;
+        grid-columns: 1fr 1fr 1fr;
+        grid-gutter: 0 1;
         margin-bottom: 1;
     }
-    Button {
-        min-width: 10;
+    #actions Button {
+        width: 1fr;
+        min-width: 0;
         height: 3;
-        margin: 0 1 1 0;
+        margin: 0 0 1 0;
         padding: 0 1;
         color: #f2f2f2;
         background: #30303a;
@@ -243,7 +247,7 @@ class LinuxHub(App):
                     yield Input(placeholder="Nombre de distribución o acción", id="primary")
                     yield Input(placeholder="Contraseña / confirmación", password=True, id="secret")
                     yield Input(placeholder="Paquetes separados por coma", id="packages")
-                with Horizontal(id="actions"):
+                with Grid(id="actions"):
                     yield Button("Actualizar", id="refresh")
                     yield Button("Instalar", id="install", variant="primary")
                     yield Button("Eliminar", id="remove", variant="error")
@@ -356,9 +360,7 @@ class LinuxHub(App):
         for selector, visible in visibility.items():
             self.set_visible(selector, visible)
 
-        if section == "Login":
-            primary.value = self.distro
-        elif section in ("Users", "Apps", "Complementos"):
+        if section in ("Distros", "Login", "Apps"):
             primary.value = self.distro
 
         if section == "About":
@@ -449,7 +451,14 @@ class LinuxHub(App):
             source = self.distro
             if not source:
                 raise ValueError("No hay una distribución de origen seleccionada.")
+            if not target or target == source:
+                self.query_one("#primary", Input).value = ""
+                self.query_one("#primary", Input).placeholder = "Nuevo nombre para la copia"
+                self.write_log("Escribe un nombre distinto para la copia y pulsa Clonar otra vez.")
+                return
             self.write_log(self.backend.clone(source, target))
+            self.query_one("#primary", Input).placeholder = "Nombre de distro (Debian, Ubuntu...)"
+            self.query_one("#primary", Input).value = source
             self.refresh_distros()
         except Exception as exc:
             self.write_log(f"[red]Clonado fallido: {exc}[/red]")
