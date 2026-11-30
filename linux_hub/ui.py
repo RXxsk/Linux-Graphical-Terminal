@@ -61,7 +61,7 @@ Button.-error { background: #673b46; border: round #bd7d8b; }
 #brand { height: auto; padding: 1 0; color: #ffffff; text-style: bold; }
 #tagline { height: auto; color: #b8c5d9; padding-bottom: 1; }
 #cards { height: 1fr; grid-columns: 1fr 1fr; grid-gutter: 1 2; }
-#cards Button { width: 100%; height: 5; background: #1b293d; border: round #526b8d; color: #f3f7ff; text-style: bold; }
+#cards Button { width: 100%; height: 4; background: #1b293d; border: round #526b8d; color: #f3f7ff; text-style: bold; }
 #cards Button:hover { background: #304767; border: round #c2d8f7; }
 #dashboard_info { height: auto; color: #aebdd2; padding-top: 1; }
 """
@@ -71,7 +71,7 @@ class Dashboard(Screen):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        with Vertical(id="dashboard"):
+        with VerticalScroll(id="dashboard"):
             yield Static("LINUX HUB", id="brand")
             yield Static("Centro de control · Selecciona una sección para abrir su página", id="tagline")
             with Grid(id="cards"):
