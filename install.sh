@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT_DIR="$(pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PYTHON_BIN="${PYTHON:-python3}"
 command -v "$PYTHON_BIN" >/dev/null || { echo "Python 3.10+ es requerido"; exit 1; }
 "$PYTHON_BIN" -c 'import sys; assert sys.version_info >= (3,10), "Python 3.10+ requerido"'
