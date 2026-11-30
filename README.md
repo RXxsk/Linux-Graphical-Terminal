@@ -62,8 +62,9 @@ En Windows también se puede iniciar con `run-win`.
 
 ## Uso
 
-- Navega con ↑/↓ y confirma con Enter.
-- Usa Tab para cambiar el panel, Esc para volver al menú y q para salir.
+- Navega con ↑/↓ y confirma con Enter; también puedes seleccionar secciones con toque o ratón.
+- Usa Tab para cambiar el foco, Esc para volver al menú, r para actualizar y q para salir.
+- Cada sección muestra únicamente los controles que corresponden a sus acciones.
 - En **Herramientas**, instala los requisitos del anfitrión.
 - En **Distros**, las operaciones quedan bloqueadas hasta que el backend esté disponible; después escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
 - En **Users**, escribe usuario y contraseña y pulsa Ejecutar.
@@ -97,4 +98,4 @@ La sección Update informa el procedimiento de actualización del clon Git; no d
 
 ## Estado
 
-Versión 0.1.5. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
+Versión 0.2.0. La interfaz incluye tema oscuro clásico, controles específicos por sección, navegación por teclado y selección táctil/ratón. La compatibilidad de backends y las sesiones gráficas siguen dependiendo de las herramientas disponibles en cada sistema; las pruebas automatizadas de interfaz no sustituyen las pruebas físicas en Termux, WSL y Linux nativo.
