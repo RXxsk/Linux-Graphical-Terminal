@@ -122,6 +122,39 @@ def distro_exec(backend,distro,command,input_text=None):
     else: raise RuntimeError("Backend no compatible.")
     return run(args,input_text=input_text,timeout=3600).stdout
 
+HOST_TOOLS = {
+    "termux": ("proot-distro",),
+    "linux": ("machinectl", "systemd-nspawn"),
+    "wsl": ("wsl.exe",),
+}
+
+def host_tool_status(backend):
+    return [name for name in HOST_TOOLS.get(backend.kind, ()) if not command_exists(name)]
+
+def install_host_tool(backend, tool_name):
+    if backend.kind == "termux" and tool_name == "proot-distro":
+        if not command_exists("pkg"):
+            raise RuntimeError("No se encontró pkg; instala desde Termux.")
+        return run(["pkg", "install", "-y", "proot-distro"], timeout=3600).stdout
+    if backend.kind == "linux" and tool_name == "systemd-container":
+        if not backend.host.elevated:
+            raise PermissionError("Ejecuta Linux Hub como root para instalar systemd-container.")
+        if command_exists("apt-get"):
+            run(["apt-get", "update"], timeout=1800)
+            return run(["apt-get", "install", "-y", "systemd-container"], timeout=3600).stdout
+        if command_exists("dnf"):
+            return run(["dnf", "install", "-y", "systemd-container"], timeout=3600).stdout
+        if command_exists("pacman"):
+            return run(["pacman", "-S", "--noconfirm", "systemd"], timeout=3600).stdout
+        if command_exists("apk"):
+            return run(["apk", "add", "systemd"], timeout=3600).stdout
+        raise RuntimeError("No se reconoce un gestor de paquetes compatible.")
+    if backend.kind == "wsl" and tool_name == "wsl":
+        if not command_exists("wsl.exe"):
+            raise RuntimeError("WSL no está instalado. Ejecuta 'wsl --install' desde PowerShell como administrador.")
+        return run(["wsl.exe", "--status"], check=False, timeout=120).stdout or "WSL disponible."
+    raise ValueError("Herramienta no admitida para este sistema.")
+
 def install_packages(backend,distro,packages):
     allowed={"firefox","chromium","neovim","git","golang","python3","nodejs","vlc","gimp","synaptic","plank","mesa-utils","fonts-inter"}
     if not packages or any(p not in allowed for p in packages): raise ValueError("Paquete fuera del catálogo permitido.")
