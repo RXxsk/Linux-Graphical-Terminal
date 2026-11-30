@@ -138,7 +138,10 @@ class SectionPage(Screen):
     def actions(self, buttons):
         with Grid(classes="actions"):
             for title, button_id, variant in buttons:
-                yield Button(title, id=button_id, variant=variant)
+                if variant:
+                    yield Button(title, id=button_id, variant=variant)
+                else:
+                    yield Button(title, id=button_id)
 
     def panel(self, heading: str):
         yield Label(heading, classes="panel_title")
