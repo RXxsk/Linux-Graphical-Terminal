@@ -5,7 +5,7 @@ Gestor y arrancador TUI de distribuciones Linux para Termux, Linux y Windows/WSL
 ## Características
 
 - Detección de sistema anfitrión, arquitectura, usuario, elevación, Termux y WSL.
-- Interfaz de terminal con navegación por teclado y nueve secciones: Distros, Login, Users, Apps, Complementos, Lenguaje, About, Uninstall / Update y Exit.
+- Interfaz de terminal con navegación por teclado y diez secciones: Distros, Herramientas, Login, Users, Apps, Complementos, Lenguaje, About, Uninstall / Update y Exit.
 - Backends nativos: `proot-distro` en Termux, `wsl.exe` en Windows/WSL y `systemd-nspawn/machinectl` para contenedores Linux registrados.
 - Instalar, listar, eliminar, respaldar y clonar distribuciones cuando el backend lo soporta.
 - Inicio de consola y un intento de inicio gráfico mediante la sesión de escritorio configurada.
@@ -17,7 +17,7 @@ Gestor y arrancador TUI de distribuciones Linux para Termux, Linux y Windows/WSL
 - Python 3.10 o posterior.
 - Terminal compatible con colores ANSI.
 - Textual y psutil (se instalan con el instalador).
-- Termux: `proot-distro`; para GUI, Termux:X11, PulseAudio y un escritorio instalado dentro de la distro.
+- Termux: `proot-distro` (instalable desde Herramientas); para GUI, Termux:X11, PulseAudio y un escritorio instalado dentro de la distro.
 - Windows: WSL instalado y `wsl.exe` accesible.
 - Linux nativo: systemd, `machinectl` y una máquina ya registrada en `/var/lib/machines`. El programa no crea root filesystems de forma implícita.
 
@@ -32,7 +32,7 @@ curl -sL tinyurl.com/linuxgrap-sh | bash
 run-linux
 ```
 
-En Termux, instala primero Python y `proot-distro` según las necesidades de tu entorno.
+En Termux, instala primero Python. Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
 
 Enlaces RAW de destino para el acortador:
 - Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.sh
@@ -62,7 +62,7 @@ En Windows también se puede iniciar con `run-win`.
 
 - Navega con ↑/↓ y confirma con Enter.
 - Usa Tab para cambiar el panel, Esc para volver al menú y q para salir.
-- En **Distros**, escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
+- En **Herramientas**, instala los requisitos del anfitrión.\n- En **Distros**, las operaciones quedan bloqueadas hasta que el backend esté disponible; después escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
 - En **Users**, escribe usuario y contraseña y pulsa Ejecutar.
 - En **Apps**, indica paquetes separados por comas. El catálogo permitido evita pasar comandos arbitrarios al shell.
 - En **Complementos**, las acciones disponibles son `REPAIR-DPKG` y `CLEAN`.
