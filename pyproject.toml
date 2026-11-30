@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linux-hub"
-version = "0.1.1"
+version = "0.1.2"
 description = "Cross-platform Linux distribution manager and launcher"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["textual>=0.70,<2.0", "psutil>=5.9"]
+dependencies = ["textual>=0.70,<2.0"]
 
 [project.scripts]
 linux-hub = "linux_hub.__main__:main"
