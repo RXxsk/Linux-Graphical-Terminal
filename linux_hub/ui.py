@@ -60,7 +60,7 @@ Button.-error { background: #673b46; border: round #bd7d8b; }
 #dashboard { height: 1fr; padding: 1 2; }
 #brand { height: auto; padding: 1 0; color: #ffffff; text-style: bold; }
 #tagline { height: auto; color: #b8c5d9; padding-bottom: 1; }
-#cards { height: 1fr; grid-columns: 1fr 1fr; grid-gutter: 1 2; }
+#cards { height: auto; grid-columns: 1fr 1fr; grid-gutter: 1 2; }
 #cards Button { width: 100%; height: 4; background: #1b293d; border: round #526b8d; color: #f3f7ff; text-style: bold; }
 #cards Button:hover { background: #304767; border: round #c2d8f7; }
 #dashboard_info { height: auto; color: #aebdd2; padding-top: 1; }
@@ -476,16 +476,14 @@ class LinuxHub(App):
             yield Static("Cada sección tiene su propia pantalla y controles.", id="dashboard_info")
         yield Footer()
 
-    @on(Button.Pressed, ".section-button")
-    def open_section(self, event: Button.Pressed) -> None:
+    def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id or ""
+        if button_id == "open-exit":
+            self.exit()
+            return
         section = next((s for s in SECTIONS if button_id == "open-" + s.lower().replace(" ", "-").replace("/", "")), None)
         if section:
             self.push_screen(SectionPage(section))
-
-    @on(Button.Pressed, "#open-exit")
-    def exit_app(self) -> None:
-        self.exit()
 
     def action_back(self) -> None:
         if len(self.screen_stack) > 1:
