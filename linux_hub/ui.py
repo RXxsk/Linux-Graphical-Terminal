@@ -212,12 +212,12 @@ class LinuxHub(App):
 
     @on(Button.Pressed, "#cli")
     def cli(self): 
-        try: self.write_login(False)
+        try: self.login(False)
         except Exception as exc: self.write_log(f"[red]Login fallido: {exc}[/red]")
 
     @on(Button.Pressed, "#gui")
     def gui(self):
-        try: self.write_login(True)
+        try: self.login(True)
         except Exception as exc: self.write_log(f"[red]GUI fallida: {exc}[/red]")
 
     @on(Button.Pressed, "#execute")
