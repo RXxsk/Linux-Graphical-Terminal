@@ -11,7 +11,7 @@ except ImportError:
 
 from textual import on
 from textual.app import App, ComposeResult
-from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
+from textual.containers import Grid, Vertical, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Input, Label, Static
 
@@ -50,7 +50,7 @@ Footer { background: #202a3b; color: #d9e2f2; }
 .field_label { color: #c9d7ec; padding-top: 1; }
 Input { width: 100%; background: #0e1726; color: #ffffff; border: round #647894; margin: 0 0 1 0; }
 Input:focus { border: round #b7d2ff; }
-.actions { height: auto; grid-size: 2; grid-columns: 1fr 1fr; grid-gutter: 1 1; margin: 1 0; }
+.actions { height: auto; grid-columns: 1fr 1fr; grid-gutter: 1 1; margin: 1 0; }
 .actions Button { width: 100%; min-width: 0; height: 3; background: #293a54; color: #ffffff; border: round #7186a6; }
 Button:hover { background: #3b5275; }
 Button.-primary { background: #315b91; border: round #a8caff; text-style: bold; }
@@ -249,9 +249,9 @@ class SectionPage(Screen):
         else:
             metrics = "Métricas CPU/RAM: no disponibles"
         return (
-            f"Sistema: {self.host.system} · Arquitectura: {self.host.machine}\\n"
-            f"Usuario: {self.host.user} · Privilegios elevados: {'Sí' if self.host.elevated else 'No'}\\n"
-            f"Backend: {self.backend.kind} · {metrics}\\n"
+            f"Sistema: {self.host.system} · Arquitectura: {self.host.machine}\n"
+            f"Usuario: {self.host.user} · Privilegios elevados: {'Sí' if self.host.elevated else 'No'}\n"
+            f"Backend: {self.backend.kind} · {metrics}\n"
             f"Termux: {'Sí' if self.host.termux else 'No'} · WSL: {'Sí' if self.host.wsl else 'No'}"
         )
 
