@@ -1,2 +1,1 @@
 textual>=0.70,<2.0
-psutil>=5.9

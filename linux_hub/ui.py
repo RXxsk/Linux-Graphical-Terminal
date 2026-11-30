@@ -1,15 +1,18 @@
 from __future__ import annotations
 import os, shutil, subprocess
 from pathlib import Path
-import psutil
+try:
+    import psutil
+except ImportError:  # psutil no está disponible en Android/Termux
+    psutil = None
 from textual import on
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Footer, Header, Input, Label, ListItem, ListView, RichLog, Static
 from . import __version__
-from .core import APP_DIR, DISTROS, DistroBackend, create_user, detect_host, install_packages, load_config, save_config, distro_exec
+from .core import APP_DIR, DISTROS, DistroBackend, create_user, detect_host, install_packages, load_config, save_config, distro_exec, host_tool_status, install_host_tool
 
-SECTIONS = ["Distros", "Login", "Users", "Apps", "Complementos", "Lenguaje", "About", "Uninstall / Update", "Exit"]
+SECTIONS = ["Distros", "Herramientas", "Login", "Users", "Apps", "Complementos", "Lenguaje", "About", "Uninstall / Update", "Exit"]
 
 class LinuxHub(App):
     TITLE = "LINUX HUB"
@@ -72,12 +75,35 @@ class LinuxHub(App):
         self.refresh_distros()
 
     def system_info(self):
-        mem=psutil.virtual_memory()
+        if psutil is not None:
+            mem_percent = psutil.virtual_memory().percent
+            cpu_percent = psutil.cpu_percent()
+            metrics = f"CPU: {cpu_percent}% | RAM: {mem_percent}%"
+        else:
+            # Termux/Android: obtener RAM desde /proc sin dependencias nativas.
+            mem_percent = "N/D"
+            try:
+                values = {}
+                with open("/proc/meminfo", encoding="utf-8") as info:
+                    for line in info:
+                        key, value = line.split(":", 1)
+                        if key in ("MemTotal", "MemAvailable"):
+                            values[key] = int(value.strip().split()[0])
+                if values.get("MemTotal"):
+                    used = values["MemTotal"] - values.get("MemAvailable", values["MemTotal"])
+                    mem_percent = round(used * 100 / values["MemTotal"], 1)
+            except (OSError, ValueError):
+                pass
+            try:
+                load = os.getloadavg()[0]
+                cpu_percent = f"carga {load:.2f}"
+            except (AttributeError, OSError):
+                cpu_percent = "N/D"
+            metrics = f"CPU: {cpu_percent} | RAM: {mem_percent}%"
         return (f"Host: {self.host.system} / {self.host.machine} | Usuario: {self.host.user} | "
                 f"Elevado: {'sí' if self.host.elevated else 'no'}\n"
-                f"Backend: {self.backend.kind} | CPU: {psutil.cpu_percent()}% | RAM: {mem.percent}%\n"
+                f"Backend: {self.backend.kind} | {metrics}\n"
                 f"DISPLAY: {os.getenv('DISPLAY','no detectado')} | Versión: {__version__}")
-
     def log(self, text):
         self.query_one("#log", RichLog).write(str(text))
 
@@ -87,8 +113,19 @@ class LinuxHub(App):
     def distro_name(self):
         return self.primary() or self.distro
 
+    def backend_ready(self):
+        missing = host_tool_status(self.backend)
+        if missing:
+            self.log("Faltan herramientas: " + ", ".join(missing) + ". Abre Herramientas antes de gestionar distribuciones.")
+            return False
+        return True
+
     def refresh_distros(self):
         try:
+            missing = host_tool_status(self.backend)
+            if missing:
+                self.log("Backend bloqueado. Faltan: " + ", ".join(missing) + ". Entra en Herramientas.")
+                return
             found=self.backend.available()
             self.log("Instaladas: "+(", ".join(found) if found else "ninguna detectada"))
             if found and not self.distro:
@@ -104,6 +141,7 @@ class LinuxHub(App):
         self.query_one("#section_title", Label).update("◆  "+self.section)
         help_text={
           "Distros":"Instala distribuciones disponibles, consulta las instaladas, crea backups, clona o elimina.",
+          "Herramientas":"Termux: escribe proot-distro. Linux: systemd-container (requiere root). Windows: wsl para verificar WSL. Pulsa Ejecutar.",
           "Login":"Indica la distro y usa CLI o GUI. En Termux se inicia PulseAudio/Termux:X11 si están instalados.",
           "Users":"Primer campo: nombre de usuario. Segundo campo: contraseña. Ejecutar crea usuario con grupo admin.",
           "Apps":"Paquetes permitidos: firefox, chromium, neovim, git, golang, python3, nodejs, vlc, gimp, synaptic.",
@@ -125,6 +163,7 @@ class LinuxHub(App):
     @on(Button.Pressed, "#install")
     def install(self):
         try:
+            if not self.backend_ready(): return
             name=self.distro_name()
             if name not in DISTROS: raise ValueError("Selecciona: "+", ".join(DISTROS))
             self.log(f"Instalando {name}; el proceso puede tardar…")
@@ -146,6 +185,7 @@ class LinuxHub(App):
     @on(Button.Pressed, "#backup")
     def backup(self):
         try:
+            if not self.backend_ready(): return
             name=self.distro_name()
             path=Path.home()/"LinuxHubBackups"/(name+".tar.gz")
             self.log("Creando backup… "+str(self.backend.backup(name,path)))
@@ -154,6 +194,7 @@ class LinuxHub(App):
     @on(Button.Pressed, "#clone")
     def clone(self):
         try:
+            if not self.backend_ready(): return
             target=self.primary()
             source=self.distro or target
             self.log(self.backend.clone(source,target))
@@ -161,6 +202,7 @@ class LinuxHub(App):
         except Exception as exc: self.log(f"[red]Clonado fallido: {exc}[/red]")
 
     def login(self, gui):
+        if not self.backend_ready(): return
         name=self.distro_name()
         self.config["selected_distro"]=name
         save_config(self.config)
@@ -182,11 +224,22 @@ class LinuxHub(App):
     def execute(self):
         value=self.primary()
         try:
-            if self.section=="Users":
+            if self.section=="Herramientas":
+                tool = value.strip().lower()
+                result = install_host_tool(self.backend, tool)
+                self.log(result or (tool + " instalado/verificado."))
+                missing = host_tool_status(self.backend)
+                if not missing:
+                    self.log("Requisitos completos. Ya puedes entrar en Distros.")
+                    self.refresh_distros()
+                else:
+                    self.log("Todavía faltan: " + ", ".join(missing))
+            elif self.section=="Users":
                 password=self.query_one("#secret",Input).value
                 self.log(create_user(self.backend,self.distro or value,value,password,True))
                 self.query_one("#secret",Input).value=""
             elif self.section=="Apps":
+                if not self.backend_ready(): return
                 packages=[x.strip().lower() for x in self.query_one("#packages",Input).value.split(",") if x.strip()]
                 self.log(install_packages(self.backend,self.distro or value,packages))
             elif self.section=="Lenguaje":
@@ -195,6 +248,7 @@ class LinuxHub(App):
                 save_config(self.config)
                 self.log("Idioma guardado. Se aplicará al reiniciar.")
             elif self.section=="Distros" and value.startswith("REMOVE:"):
+                if not self.backend_ready(): return
                 name=value[7:]
                 if self.config.get("pending_remove")!=name: raise ValueError("Pulsa Eliminar antes de confirmar.")
                 self.backend.remove(name)
@@ -203,6 +257,7 @@ class LinuxHub(App):
                 self.log(name+" eliminado.")
                 self.refresh_distros()
             elif self.section=="Complementos":
+                if not self.backend_ready(): return
                 name=self.distro or value
                 if value.upper()=="REPAIR-DPKG":
                     self.log(distro_exec(self.backend,name,["dpkg","--configure","-a"]))
