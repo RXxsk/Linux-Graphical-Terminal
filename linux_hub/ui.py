@@ -60,7 +60,7 @@ Button.-error { background: #673b46; border: round #bd7d8b; }
 #dashboard { height: 1fr; padding: 1 2; }
 #brand { height: auto; padding: 1 0; color: #ffffff; text-style: bold; }
 #tagline { height: auto; color: #b8c5d9; padding-bottom: 1; }
-#cards { height: 1fr; grid-size: 2; grid-columns: 1fr 1fr; grid-gutter: 1 2; }
+#cards { height: 1fr; grid-columns: 1fr 1fr; grid-gutter: 1 2; }
 #cards Button { width: 100%; height: 5; background: #1b293d; border: round #526b8d; color: #f3f7ff; text-style: bold; }
 #cards Button:hover { background: #304767; border: round #c2d8f7; }
 #dashboard_info { height: auto; color: #aebdd2; padding-top: 1; }
@@ -77,6 +77,7 @@ class Dashboard(Screen):
             with Grid(id="cards"):
                 for section in SECTIONS:
                     yield Button(section, id="open-" + section.lower().replace(" ", "-").replace("/", ""))
+            yield Button("Salir de Linux Hub", id="open-exit", variant="error")
             yield Static("Cada sección tiene su propia pantalla y controles.", id="dashboard_info")
         yield Footer()
 
@@ -155,6 +156,8 @@ class SectionPage(Screen):
             ])
             yield Label("Nuevo nombre para clonar", classes="field_label")
             yield Input(placeholder="Nombre de destino", id="clone-name")
+            yield Label("Confirmación para eliminar", classes="field_label")
+            yield Input(placeholder="Escribe ELIMINAR seguido del nombre", id="remove-confirm")
 
     def tools_page(self):
         with Vertical(classes="panel"):
@@ -304,6 +307,8 @@ class SectionPage(Screen):
             name = self.input_value("distro")
             if not name:
                 raise ValueError("Selecciona una distribución.")
+            if self.input_value("remove-confirm") != "ELIMINAR " + name:
+                raise ValueError("Para confirmar, escribe exactamente: ELIMINAR " + name)
             self.status("Eliminando " + name + "…")
             self.backend.remove(name)
             self.distro = ""
