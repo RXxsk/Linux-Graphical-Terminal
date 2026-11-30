@@ -16,7 +16,7 @@ Gestor y arrancador TUI de distribuciones Linux para Termux, Linux y Windows/WSL
 
 - Python 3.10 o posterior.
 - Terminal compatible con colores ANSI.
-- Textual y psutil (se instalan con el instalador).
+- Textual (se instala automáticamente).
 - Termux: `proot-distro` (instalable desde Herramientas); para GUI, Termux:X11, PulseAudio y un escritorio instalado dentro de la distro.
 - Windows: WSL instalado y `wsl.exe` accesible.
 - Linux nativo: systemd, `machinectl` y una máquina ya registrada en `/var/lib/machines`. El programa no crea root filesystems de forma implícita.
@@ -28,11 +28,11 @@ Los comandos descargan el instalador directamente desde la rama `main` del repos
 ### Linux / Termux
 
 ```bash
-curl -sL tinyurl.com/linuxgrap-sh | bash
+curl -sL tinyurl.com/linuxgrapi-sh | bash
 run-linux
 ```
 
-En Termux, instala primero Python. Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
+En Termux, instala primero Python. El instalador configura automáticamente `~/.local/bin` en el PATH del shell y, cuando es posible, crea accesos directos en `$PREFIX/bin` para que `run-linux` funcione sin reiniciar la terminal. Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
 
 Enlaces RAW de destino para el acortador:
 - Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.sh
@@ -47,7 +47,7 @@ run-win
 Enlaces RAW de destino para el acortador:
 - Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.ps1
 
-El instalador añade el directorio Scripts de Python al PATH del usuario cuando sea necesario. Si ya había una terminal abierta, el script actualiza también el PATH de esa sesión.
+El instalador añade el directorio Scripts de Python al PATH del usuario cuando sea necesario y actualiza también el PATH de esa sesión.
 
 ## Instalación desde el código
 
@@ -62,7 +62,8 @@ En Windows también se puede iniciar con `run-win`.
 
 - Navega con ↑/↓ y confirma con Enter.
 - Usa Tab para cambiar el panel, Esc para volver al menú y q para salir.
-- En **Herramientas**, instala los requisitos del anfitrión.\n- En **Distros**, las operaciones quedan bloqueadas hasta que el backend esté disponible; después escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
+- En **Herramientas**, instala los requisitos del anfitrión.
+- En **Distros**, las operaciones quedan bloqueadas hasta que el backend esté disponible; después escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
 - En **Users**, escribe usuario y contraseña y pulsa Ejecutar.
 - En **Apps**, indica paquetes separados por comas. El catálogo permitido evita pasar comandos arbitrarios al shell.
 - En **Complementos**, las acciones disponibles son `REPAIR-DPKG` y `CLEAN`.
@@ -94,4 +95,4 @@ La sección Update informa el procedimiento de actualización del clon Git; no d
 
 ## Estado
 
-Versión 0.1.1. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
+Versión 0.1.4. Los backends y la UI aún requieren pruebas de integración en Termux, WSL y Linux nativo. El soporte real depende de las herramientas instaladas en el anfitrión. Se recomienda probar primero en una distro desechable antes de usar operaciones destructivas.
