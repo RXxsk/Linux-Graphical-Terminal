@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "linux-hub"
 version = "0.3.0"
-description = "Cross-platform Linux distribution manager and launcher"
+description = "Termux and PRoot distribution manager"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["textual>=0.70,<2.0"]
@@ -16,7 +16,6 @@ test = ["pytest>=8.0"]
 [project.scripts]
 linux-hub = "linux_hub.__main__:main"
 run-linux = "linux_hub.__main__:main"
-run-win = "linux_hub.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["linux_hub*"]
