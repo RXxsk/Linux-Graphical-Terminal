@@ -1,7 +1,10 @@
 from __future__ import annotations
 import os, shutil, subprocess
 from pathlib import Path
-import psutil
+try:
+    import psutil
+except ImportError:  # psutil no está disponible en Android/Termux
+    psutil = None
 from textual import on
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -72,12 +75,35 @@ class LinuxHub(App):
         self.refresh_distros()
 
     def system_info(self):
-        mem=psutil.virtual_memory()
+        if psutil is not None:
+            mem_percent = psutil.virtual_memory().percent
+            cpu_percent = psutil.cpu_percent()
+            metrics = f"CPU: {cpu_percent}% | RAM: {mem_percent}%"
+        else:
+            # Termux/Android: obtener RAM desde /proc sin dependencias nativas.
+            mem_percent = "N/D"
+            try:
+                values = {}
+                with open("/proc/meminfo", encoding="utf-8") as info:
+                    for line in info:
+                        key, value = line.split(":", 1)
+                        if key in ("MemTotal", "MemAvailable"):
+                            values[key] = int(value.strip().split()[0])
+                if values.get("MemTotal"):
+                    used = values["MemTotal"] - values.get("MemAvailable", values["MemTotal"])
+                    mem_percent = round(used * 100 / values["MemTotal"], 1)
+            except (OSError, ValueError):
+                pass
+            try:
+                load = os.getloadavg()[0]
+                cpu_percent = f"carga {load:.2f}"
+            except (AttributeError, OSError):
+                cpu_percent = "N/D"
+            metrics = f"CPU: {cpu_percent} | RAM: {mem_percent}%"
         return (f"Host: {self.host.system} / {self.host.machine} | Usuario: {self.host.user} | "
-                f"Elevado: {'sí' if self.host.elevated else 'no'}\n"
-                f"Backend: {self.backend.kind} | CPU: {psutil.cpu_percent()}% | RAM: {mem.percent}%\n"
+                f"Elevado: {'sí' if self.host.elevated else 'no'}\\n"
+                f"Backend: {self.backend.kind} | {metrics}\\n"
                 f"DISPLAY: {os.getenv('DISPLAY','no detectado')} | Versión: {__version__}")
-
     def log(self, text):
         self.query_one("#log", RichLog).write(str(text))
 
