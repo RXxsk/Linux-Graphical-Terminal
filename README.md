@@ -5,7 +5,7 @@ Gestor y arrancador TUI de distribuciones Linux para Termux, Linux y Windows/WSL
 ## Características
 
 - Detección de sistema anfitrión, arquitectura, usuario, elevación, Termux y WSL.
-- Interfaz de terminal con navegación por teclado y diez secciones: Distros, Herramientas, Login, Users, Apps, Complementos, Lenguaje, About, Uninstall / Update y Exit.
+- Interfaz de terminal con menú principal y páginas independientes para Distros, Herramientas, Login, Users, Apps, Complementos, Lenguaje, About y Uninstall / Update. Sin mini terminal de logs.
 - Backends nativos: `proot-distro` en Termux, `wsl.exe` en Windows/WSL y `systemd-nspawn/machinectl` para contenedores Linux registrados.
 - Instalar, listar, eliminar, respaldar y clonar distribuciones cuando el backend lo soporta.
 - Inicio de consola y un intento de inicio gráfico mediante la sesión de escritorio configurada.
@@ -34,7 +34,7 @@ run-linux
 
 En Termux, el instalador detecta el entorno e instala Linux Hub directamente bajo `$PREFIX`. Los comandos quedan en `$PREFIX/bin`, con permisos de ejecución aplicados; no modifica `.bashrc` ni requiere configurar el PATH manualmente. Al terminar, basta con ejecutar `run-linux`.
 
-Si falta `proot-distro`, entra en Herramientas, escribe `proot-distro` y pulsa Ejecutar. Distros permanece bloqueada hasta que el backend esté disponible.
+Si falta `proot-distro`, abre Herramientas y selecciona el botón correspondiente. Distros permanece bloqueada hasta que el backend esté disponible.
 
 Enlaces RAW de destino para el acortador:
 - Instalador: https://raw.githubusercontent.com/RXxsk/Linux-Graphical-Terminal/main/install.sh
@@ -64,12 +64,12 @@ En Windows también se puede iniciar con `run-win`.
 
 - Navega con ↑/↓ y confirma con Enter; también puedes seleccionar secciones con toque o ratón.
 - Usa Tab para cambiar el foco, Esc para volver al menú, r para actualizar y q para salir.
-- Cada sección muestra únicamente los controles que corresponden a sus acciones.
+- Al seleccionar una sección se abre una página independiente con sus propios controles y mensajes de estado; usa «Menú principal» para regresar.
 - En **Herramientas**, instala los requisitos del anfitrión.
 - En **Distros**, las operaciones quedan bloqueadas hasta que el backend esté disponible; después escribe el nombre de una distribución y usa Instalar, Backup, Clonar o Eliminar. La eliminación exige confirmación explícita.
-- En **Users**, escribe usuario y contraseña y pulsa Ejecutar.
+- En **Users**, completa los campos de usuario, contraseña y distribución y pulsa Crear usuario administrador.
 - En **Apps**, indica paquetes separados por comas. El catálogo permitido evita pasar comandos arbitrarios al shell.
-- En **Complementos**, las acciones disponibles son `REPAIR-DPKG` y `CLEAN`.
+- En **Complementos**, usa los botones Reparar paquetes dpkg o Limpiar caché.
 - En **Lenguaje**, usa `es`, `en` o `pt`.
 
 ## Seguridad y alcance
@@ -107,4 +107,4 @@ GitHub Actions ejecuta la prueba de interfaz en Python 3.10, 3.12 y 3.14 en cada
 
 ## Estado
 
-Versión 0.2.0. La interfaz incluye tema oscuro clásico, controles específicos por sección, navegación por teclado y selección táctil/ratón. La compatibilidad de backends y las sesiones gráficas siguen dependiendo de las herramientas disponibles en cada sistema; las pruebas automatizadas de interfaz no sustituyen las pruebas físicas en Termux, WSL y Linux nativo.
+Versión 0.3.0. La interfaz abre una pantalla independiente para cada sección, con controles propios y mensajes de estado dentro de la página. No incluye mini terminal ni panel de logs. La compatibilidad de backends y las sesiones gráficas siguen dependiendo de las herramientas disponibles en cada sistema; las pruebas automatizadas de interfaz no sustituyen las pruebas físicas en Termux, WSL y Linux nativo.
