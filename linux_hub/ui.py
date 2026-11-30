@@ -101,8 +101,8 @@ class LinuxHub(App):
                 cpu_percent = "N/D"
             metrics = f"CPU: {cpu_percent} | RAM: {mem_percent}%"
         return (f"Host: {self.host.system} / {self.host.machine} | Usuario: {self.host.user} | "
-                f"Elevado: {'sí' if self.host.elevated else 'no'}\\n"
-                f"Backend: {self.backend.kind} | {metrics}\\n"
+                f"Elevado: {'sí' if self.host.elevated else 'no'}\n"
+                f"Backend: {self.backend.kind} | {metrics}\n"
                 f"DISPLAY: {os.getenv('DISPLAY','no detectado')} | Versión: {__version__}")
     def log(self, text):
         self.query_one("#log", RichLog).write(str(text))
