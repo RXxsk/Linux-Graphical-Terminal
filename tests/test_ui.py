@@ -1,6 +1,5 @@
 import asyncio
 
-from textual.screen import Screen
 from textual.widgets import Button, Input, RichLog, Static
 
 from linux_hub import __version__
