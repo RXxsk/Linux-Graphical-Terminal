@@ -239,6 +239,7 @@ class LinuxHub(App):
                 self.log(create_user(self.backend,self.distro or value,value,password,True))
                 self.query_one("#secret",Input).value=""
             elif self.section=="Apps":
+                if not self.backend_ready(): return
                 packages=[x.strip().lower() for x in self.query_one("#packages",Input).value.split(",") if x.strip()]
                 self.log(install_packages(self.backend,self.distro or value,packages))
             elif self.section=="Lenguaje":
