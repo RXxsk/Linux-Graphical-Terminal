@@ -96,6 +96,15 @@ La sección Update informa el procedimiento de actualización del clon Git; no d
 └── README.md
 ```
 
+## Pruebas
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest -q
+```
+
+GitHub Actions ejecuta la prueba de interfaz en Python 3.10, 3.12 y 3.14 en cada pull request.
+
 ## Estado
 
 Versión 0.2.0. La interfaz incluye tema oscuro clásico, controles específicos por sección, navegación por teclado y selección táctil/ratón. La compatibilidad de backends y las sesiones gráficas siguen dependiendo de las herramientas disponibles en cada sistema; las pruebas automatizadas de interfaz no sustituyen las pruebas físicas en Termux, WSL y Linux nativo.
